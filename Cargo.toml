@@ -21,7 +21,3 @@ toml = "1"
 serde_ignored = "0.1"
 serde_path_to_error = "0.1"
 tempfile = "3"
-
-foxycat-config = { path = "crates/foxycat-config", version = "0.1.0" }
-foxycat-theme = { path = "crates/foxycat-theme", version = "0.1.0" }
-foxycat-ipc = { path = "crates/foxycat-ipc", version = "0.1.0" }
