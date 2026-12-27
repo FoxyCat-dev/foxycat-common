@@ -17,6 +17,7 @@
 //! values through these helpers.
 
 pub mod dnd;
+pub mod icons;
 pub mod outputs;
 pub mod shell;
 pub mod style;

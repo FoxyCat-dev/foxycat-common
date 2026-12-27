@@ -106,6 +106,51 @@ fn default_theme_defines_every_icon_token() {
 }
 
 #[test]
+fn bundled_icons_cover_every_icon_token_with_valid_png_assets() {
+    use foxycat_theme::{BUNDLED_ICONS, bundled_icon_for, decode_bundled_icon};
+
+    assert_eq!(BUNDLED_ICONS.len(), 16);
+    let theme = Theme::default();
+    for (token, icon_ref) in theme.icons.all() {
+        let bundled = bundled_icon_for(icon_ref)
+            .unwrap_or_else(|| panic!("icon token {token} has no bundled asset"));
+        assert_eq!(bundled.token, token);
+        assert!(bundled.png.starts_with(b"\x89PNG\r\n\x1a\n"));
+        // PNG IHDR width/height at bytes 16..24 (24x24 assets).
+        let width = u32::from_be_bytes(bundled.png[16..20].try_into().unwrap());
+        let height = u32::from_be_bytes(bundled.png[20..24].try_into().unwrap());
+        assert_eq!((width, height), (24, 24), "unexpected size for {token}");
+
+        let decoded = decode_bundled_icon(bundled)
+            .unwrap_or_else(|error| panic!("failed to decode {token}: {error}"));
+        assert_eq!((decoded.width, decoded.height), (24, 24));
+        assert_eq!(decoded.rgba.len(), 24 * 24 * 4);
+        let opaque_pixels = decoded
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[3] > 0)
+            .count();
+        assert!(
+            opaque_pixels > 20,
+            "icon {token} has too few visible pixels ({opaque_pixels})"
+        );
+        assert!(
+            decoded
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 0
+                    || (pixel[0] == 255 && pixel[1] == 255 && pixel[2] == 255)),
+            "icon {token} should be a white symbolic glyph with alpha"
+        );
+    }
+    assert!(foxycat_theme::bundled_icon("not-an-icon").is_none());
+}
+
+#[test]
 fn color_hex_round_trip_and_validation() {
     let opaque = Color::from_hex("#FF8A1F").unwrap();
     assert_eq!(opaque, Color::opaque(0xFF, 0x8A, 0x1F));
