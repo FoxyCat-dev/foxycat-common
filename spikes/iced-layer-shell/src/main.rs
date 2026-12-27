@@ -37,6 +37,7 @@ enum Message {
     OpenWindow,
     OpenExtraLayer,
     Close(Id),
+    CloseRequested(Id),
     WindowClosed(Id),
     Shell(ShellEvent),
     TextChanged(String),
@@ -71,6 +72,10 @@ impl Spike {
             Message::OpenExtraLayer => self.open_extra_layer(),
             Message::Close(id) => {
                 eprintln!("[spike] closing window {id:?}");
+                iced::window::close(id)
+            }
+            Message::CloseRequested(id) => {
+                eprintln!("[spike] compositor requested close for {id:?}");
                 iced::window::close(id)
             }
             Message::WindowClosed(id) => {
@@ -206,6 +211,7 @@ impl Spike {
     fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
             iced::window::close_events().map(Message::WindowClosed),
+            iced::window::close_requests().map(Message::CloseRequested),
             self.shell_events.listen().map(Message::Shell),
         ])
     }
