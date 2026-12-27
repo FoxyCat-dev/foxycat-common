@@ -53,6 +53,18 @@ impl Default for ServerConfig {
     }
 }
 
+/// Optional external request handler for `IpcServer`.
+///
+/// When installed, known client commands are forwarded to the handler instead
+/// of the built-in canonical-state command logic. Handlers typically forward
+/// the command to the compositor's event loop, update state and broadcast
+/// events through a [`ServerHandle`], then return the final [`Response`].
+/// `Command::Unknown` is always answered by the server with
+/// `unknown_command` and never reaches the handler.
+pub trait RequestHandler: Send + Sync + 'static {
+    fn handle_request(&self, request_id: u64, command: Command) -> Response;
+}
+
 /// Errors from starting an [`IpcServer`].
 #[derive(Debug)]
 pub enum BindError {
@@ -113,11 +125,34 @@ pub struct IpcServer {
 impl IpcServer {
     /// Starts the server in `<runtime_dir>/foxycat/wm.sock` with default config.
     pub fn bind(runtime_dir: &Path) -> Result<Self, BindError> {
-        Self::bind_with_config(runtime_dir, ServerConfig::default())
+        Self::bind_inner(runtime_dir, ServerConfig::default(), None)
     }
 
     /// Starts the server with explicit config.
     pub fn bind_with_config(runtime_dir: &Path, config: ServerConfig) -> Result<Self, BindError> {
+        Self::bind_inner(runtime_dir, config, None)
+    }
+
+    /// Starts the server with default config and an external request handler
+    /// that receives known client commands instead of the built-in handler.
+    pub fn bind_with_handler(
+        runtime_dir: &Path,
+        handler: Arc<dyn RequestHandler>,
+    ) -> Result<Self, BindError> {
+        Self::bind_inner(runtime_dir, ServerConfig::default(), Some(handler))
+    }
+
+    /// Starts the server in `$XDG_RUNTIME_DIR` with an external request handler.
+    pub fn bind_from_env_with_handler(handler: Arc<dyn RequestHandler>) -> Result<Self, BindError> {
+        let runtime_dir = runtime_dir_from_env()?;
+        Self::bind_with_handler(&runtime_dir, handler)
+    }
+
+    fn bind_inner(
+        runtime_dir: &Path,
+        config: ServerConfig,
+        handler: Option<Arc<dyn RequestHandler>>,
+    ) -> Result<Self, BindError> {
         match fs::metadata(runtime_dir) {
             Ok(metadata) if metadata.is_dir() => {}
             Ok(_) => {
@@ -219,7 +254,7 @@ impl IpcServer {
             });
         }
 
-        let shared = Arc::new(ServerShared::new(config.clone()));
+        let shared = Arc::new(ServerShared::new(config.clone(), handler));
         let running = Arc::new(AtomicBool::new(true));
         let accept_shared = Arc::clone(&shared);
         let accept_running = Arc::clone(&running);
@@ -254,7 +289,7 @@ impl IpcServer {
     /// Starts the server using `$XDG_RUNTIME_DIR` with explicit config.
     pub fn bind_from_env_with_config(config: ServerConfig) -> Result<Self, BindError> {
         let runtime_dir = runtime_dir_from_env()?;
-        Self::bind_with_config(&runtime_dir, config)
+        Self::bind_inner(&runtime_dir, config, None)
     }
 
     pub fn socket_path(&self) -> &Path {
@@ -434,10 +469,11 @@ struct ServerShared {
     inner: Mutex<SharedState>,
     next_client_id: AtomicU64,
     config: ServerConfig,
+    handler: Option<Arc<dyn RequestHandler>>,
 }
 
 impl ServerShared {
-    fn new(config: ServerConfig) -> Self {
+    fn new(config: ServerConfig, handler: Option<Arc<dyn RequestHandler>>) -> Self {
         Self {
             inner: Mutex::new(SharedState {
                 state: IpcState::default(),
@@ -445,6 +481,7 @@ impl ServerShared {
             }),
             next_client_id: AtomicU64::new(1),
             config,
+            handler,
         }
     }
 
@@ -492,6 +529,28 @@ impl ServerShared {
 
     fn handle_request(&self, client_id: u64, request_id: u64, command: Command) {
         let config = self.config.clone();
+        if matches!(command, Command::Unknown(_)) {
+            let response = ServerMessage::Response(Response::error(
+                request_id,
+                error_codes::UNKNOWN_COMMAND,
+                "unknown command",
+            ));
+            let mut inner = self.lock();
+            send_message_to_client_locked(&config, &mut inner, client_id, &response);
+            return;
+        }
+        if let Some(handler) = &self.handler {
+            let response = handler.handle_request(request_id, command);
+            let mut inner = self.lock();
+            send_message_to_client_locked(
+                &config,
+                &mut inner,
+                client_id,
+                &ServerMessage::Response(response),
+            );
+            return;
+        }
+
         let mut inner = self.lock();
         let result = match command {
             Command::Unknown(_) => Err(CommandFailure {
