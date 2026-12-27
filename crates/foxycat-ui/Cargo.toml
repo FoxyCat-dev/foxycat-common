@@ -14,6 +14,6 @@ tiny-skia = ["iced/tiny-skia"]
 
 [dependencies]
 foxycat-theme = { path = "../foxycat-theme", version = "0.1.0" }
-iced = { version = "0.14", default-features = false, features = ["wayland", "crisp", "web-colors", "thread-pool"] }
+iced = { version = "0.14", default-features = false, features = ["wayland", "crisp", "web-colors", "thread-pool", "image"] }
 iced_exwlshell = "0.21.4"
 iced_wayland_subscriber = "0.21.4"

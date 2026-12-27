@@ -69,6 +69,28 @@ fn auto_panel_and_wl_settings_helpers_compose() {
 }
 
 #[test]
+fn all_icon_tokens_render_from_bundled_set() {
+    use foxycat_theme::{BUNDLED_ICONS, bundled_icon_for, decode_bundled_icon};
+
+    let tokens = Theme::default();
+    for (token, icon_ref) in tokens.icons.all() {
+        let asset = bundled_icon_for(icon_ref)
+            .unwrap_or_else(|| panic!("missing bundled icon for {token}"));
+        let decoded = decode_bundled_icon(asset)
+            .unwrap_or_else(|error| panic!("failed to decode {token}: {error}"));
+        assert_eq!((decoded.width, decoded.height), (24, 24));
+        let _handle = foxycat_ui::icons::icon_handle(icon_ref);
+        let _widget = foxycat_ui::icons::icon(icon_ref);
+        let _themed = foxycat_ui::icons::icon_from(&tokens, |icons| &icons.close);
+    }
+    // Generic fallback for an unknown reference uses the bundled set.
+    let unknown = foxycat_theme::IconRef::new("not-in-the-bundle");
+    assert!(bundled_icon_for(&unknown).is_none());
+    let _fallback = foxycat_ui::icons::icon_handle(&unknown);
+    assert_eq!(BUNDLED_ICONS.len(), 16);
+}
+
+#[test]
 fn renders_with_both_style_and_iced_theme_helpers() {
     let tokens = Theme::default();
     let _pretty = foxycat_ui::style::iced_theme(&tokens);
