@@ -1,0 +1,11 @@
+[package]
+name = "foxycat-theme"
+description = "Theme tokens and built-in default theme for FoxyCat (SPEC-COMMON-001)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true

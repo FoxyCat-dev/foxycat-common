@@ -1,0 +1,11 @@
+[package]
+name = "foxycat-ui"
+description = "iced + Wayland layer-shell/session-lock integration and theme-aware styling helpers for FoxyCat (SPEC-COMMON-001)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+foxycat-theme.workspace = true

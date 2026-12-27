@@ -1,0 +1,15 @@
+[package]
+name = "foxycat-ipc"
+description = "Runtime-agnostic WM<->client IPC protocol types, framing codec, and transport helpers for FoxyCat (SPEC-COMMON-001)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
