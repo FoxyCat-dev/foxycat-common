@@ -1,0 +1,12 @@
+[package]
+name = "iced-layer-shell-spike"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+iced = { version = "0.14", default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "wayland"] }
+iced_exwlshell = "0.21.4"
+iced_wayland_subscriber = "0.21.4"
+
+[workspace]
