@@ -19,5 +19,7 @@ pub use protocol::{
     ClientMessage, Command, OutputInfo, PROTOCOL_VERSION, Response, ResponseError, ServerMessage,
     Snapshot, ToplevelInfo, WorkspaceInfo, error_codes,
 };
-pub use server::{BindError, IpcServer, SERVER_VERSION, ServerConfig, ServerHandle};
+pub use server::{
+    BindError, IpcServer, RequestHandler, SERVER_VERSION, ServerConfig, ServerHandle,
+};
 pub use transport::{RuntimeDirError, runtime_dir_from_env, socket_path};
