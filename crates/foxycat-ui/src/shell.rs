@@ -7,7 +7,8 @@
 //! so replacing the integration only affects `foxycat-ui`.
 
 pub use iced_exwlshell::actions::{
-    IcedNewMenuSettings, IcedNewPopupSettings, IcedXdgWindowSettings,
+    ExWlShellCustomAction, ExWlShellCustomActionWithId, IcedNewMenuSettings, IcedNewPopupSettings,
+    IcedXdgWindowSettings,
 };
 pub use iced_exwlshell::reexport::{
     Anchor, IcedId, KeyboardInteractivity, Layer, LayerSize, Margin, NewLayerShellSettings,
