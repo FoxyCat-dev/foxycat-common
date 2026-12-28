@@ -97,14 +97,15 @@ pub fn container(tokens: &FoxyTheme) -> ContainerStyle {
     }
 }
 
-/// Opened/plain surface container (surface color, 1px border, medium radius).
+/// Opened/plain surface container (borderless BreezeDark-style surface with
+/// medium radius). Elevation is expressed by the surface token, not outlines.
 pub fn surface(tokens: &FoxyTheme) -> ContainerStyle {
     ContainerStyle {
         text_color: Some(to_iced_color(tokens.colors.text)),
         background: Some(Background::Color(to_iced_color(tokens.colors.surface))),
         border: Border {
-            color: to_iced_color(tokens.colors.border),
-            width: 1.0,
+            color: Color::TRANSPARENT,
+            width: 0.0,
             radius: tokens.radii.medium.into(),
         },
         shadow: Shadow::default(),
@@ -131,7 +132,7 @@ pub fn scrim(tokens: &FoxyTheme) -> ContainerStyle {
 }
 
 /// Primary accent button style (fluorescent orange by default) with
-/// state-dependent background/text colors and theme radius.
+/// state-dependent background/text colors and compact borderless radius.
 pub fn primary_button(tokens: &FoxyTheme, status: button::Status) -> button::Style {
     let colors = &tokens.colors;
     let background = match status {
@@ -144,56 +145,78 @@ pub fn primary_button(tokens: &FoxyTheme, status: button::Status) -> button::Sty
         button::Status::Disabled => colors.text_muted,
         _ => colors.on_primary,
     };
-    let border_color = match status {
-        button::Status::Disabled => colors.border,
-        _ => background,
-    };
     button::Style {
         background: Some(Background::Color(to_iced_color(background))),
         text_color: to_iced_color(text_color),
         border: Border {
-            color: to_iced_color(border_color),
+            color: Color::TRANSPARENT,
             width: 0.0,
-            radius: tokens.radii.medium.into(),
+            radius: tokens.radii.small.into(),
         },
         shadow: Shadow::default(),
         ..Default::default()
     }
 }
 
-/// Secondary button style (surface background, border, theme text color).
+/// Borderless secondary button style: a subtle raised fill at rest, brighter
+/// on hover, darker while pressed, matching BreezeDark/dialog controls.
 pub fn secondary_button(tokens: &FoxyTheme, status: button::Status) -> button::Style {
     let colors = &tokens.colors;
     let background = match status {
-        button::Status::Active => colors.surface,
-        button::Status::Hovered => mix(colors.surface, colors.text, 0.08),
-        button::Status::Pressed => mix(colors.surface, colors.text, 0.16),
+        button::Status::Active => mix(colors.surface, colors.text, 0.05),
+        button::Status::Hovered => mix(colors.surface, colors.text, 0.12),
+        button::Status::Pressed => mix(colors.surface, colors.text, 0.19),
         button::Status::Disabled => mix(colors.surface, colors.background, 0.3),
     };
     let text_color = match status {
         button::Status::Disabled => colors.text_muted,
         _ => colors.text,
     };
-    let border_color = match status {
-        button::Status::Disabled => mix(colors.border, colors.surface, 0.5),
-        _ => colors.border,
-    };
     button::Style {
         background: Some(Background::Color(to_iced_color(background))),
         text_color: to_iced_color(text_color),
         border: Border {
-            color: to_iced_color(border_color),
-            width: 1.0,
-            radius: tokens.radii.medium.into(),
+            color: Color::TRANSPARENT,
+            width: 0.0,
+            radius: tokens.radii.small.into(),
         },
         shadow: Shadow::default(),
         ..Default::default()
     }
 }
 
-/// Text input style with hover/focus/disabled states derived from theme tokens
-/// (focus uses `focus_ring` with a 2px border, selection uses the `secondary`
-/// accent).
+/// Flat selectable/toggle action (tabs, launcher rows, segmented choices):
+/// transparent or softly hovered when inactive, with a restrained
+/// secondary-blue tint when active. Never outlined.
+pub fn toggle_button(tokens: &FoxyTheme, active: bool, status: button::Status) -> button::Style {
+    let colors = &tokens.colors;
+    let base = colors.surface;
+    let ink = colors.text;
+    let (background, text_color) = match (active, status) {
+        (true, button::Status::Active) => (Some(mix(base, colors.secondary, 0.28)), ink),
+        (true, button::Status::Hovered) => (Some(mix(base, colors.secondary, 0.36)), ink),
+        (true, button::Status::Pressed) => (Some(mix(base, colors.secondary, 0.46)), ink),
+        (true, button::Status::Disabled) => (None, colors.text_muted),
+        (false, button::Status::Active) => (None, ink),
+        (false, button::Status::Hovered) => (Some(mix(base, ink, 0.09)), ink),
+        (false, button::Status::Pressed) => (Some(mix(base, ink, 0.15)), ink),
+        (false, button::Status::Disabled) => (None, colors.text_muted),
+    };
+    button::Style {
+        background: background.map(|color| Background::Color(to_iced_color(color))),
+        text_color: to_iced_color(text_color),
+        border: Border {
+            color: Color::TRANSPARENT,
+            width: 0.0,
+            radius: tokens.radii.small.into(),
+        },
+        shadow: Shadow::default(),
+        ..Default::default()
+    }
+}
+
+/// BreezeDark-style line edit: dark inset field with a faint resting edge and
+/// a clear focus ring (resting/hover edges stay low-contrast, not outlined).
 pub fn text_input(tokens: &FoxyTheme, status: TextInputStatus) -> TextInputStyle {
     let colors = &tokens.colors;
     let focused = matches!(status, TextInputStatus::Focused { .. });
@@ -201,21 +224,19 @@ pub fn text_input(tokens: &FoxyTheme, status: TextInputStatus) -> TextInputStyle
         || matches!(status, TextInputStatus::Focused { is_hovered: true });
     let disabled = matches!(status, TextInputStatus::Disabled);
 
-    let background = if focused {
-        colors.surface
-    } else if disabled {
-        mix(colors.background, colors.surface, 0.5)
+    let background = if disabled {
+        mix(colors.surface, colors.background, 0.5)
     } else {
         colors.background
     };
     let border_color = if focused {
         colors.focus_ring
     } else if hovered {
-        mix(colors.border, colors.focus_ring, 0.5)
+        mix(colors.background, colors.border, 0.42)
     } else if disabled {
-        mix(colors.border, colors.surface, 0.5)
+        mix(colors.background, colors.surface, 0.4)
     } else {
-        colors.border
+        mix(colors.background, colors.border, 0.26)
     };
     let border_width = if focused { 2.0 } else { 1.0 };
 
@@ -224,7 +245,7 @@ pub fn text_input(tokens: &FoxyTheme, status: TextInputStatus) -> TextInputStyle
         border: Border {
             color: to_iced_color(border_color),
             width: border_width,
-            radius: tokens.radii.medium.into(),
+            radius: tokens.radii.small.into(),
         },
         icon: to_iced_color(if disabled {
             colors.text_muted
@@ -309,6 +330,7 @@ mod tests {
         alternate.colors.text = TokenColor::opaque(0xAA, 0xBB, 0xCC);
         alternate.colors.border = TokenColor::opaque(0x55, 0x66, 0x77);
         alternate.colors.focus_ring = TokenColor::opaque(0x00, 0xFF, 0xFF);
+        alternate.radii.small = 11.0;
         alternate.radii.medium = 17.0;
 
         let base_surface = surface(&tokens);
@@ -321,10 +343,8 @@ mod tests {
             alt_surface.background,
             Some(Background::Color(to_iced_color(alternate.colors.surface)))
         );
-        assert_eq!(
-            alt_surface.border.color,
-            to_iced_color(alternate.colors.border)
-        );
+        assert_eq!(alt_surface.border.width, 0.0);
+        assert_eq!(alt_surface.border.color, Color::TRANSPARENT);
         assert_eq!(alt_surface.border.radius, 17.0.into());
         assert_ne!(base_surface, alt_surface);
 
@@ -342,7 +362,8 @@ mod tests {
             base_button.text_color,
             to_iced_color(tokens.colors.on_primary)
         );
-        assert_eq!(alt_button.border.radius, 17.0.into());
+        assert_eq!(base_button.border.width, 0.0);
+        assert_eq!(alt_button.border.radius, 11.0.into());
         assert_ne!(base_button, alt_button);
     }
 
@@ -357,12 +378,31 @@ mod tests {
         assert_ne!(active.background, pressed.background);
         assert_ne!(active.background, disabled.background);
         assert_eq!(disabled.text_color, to_iced_color(tokens.colors.text_muted));
-        assert_eq!(disabled.border.color, to_iced_color(tokens.colors.border));
+        assert_eq!(disabled.border.width, 0.0);
 
         let secondary = secondary_button(&tokens, button::Status::Active);
         let secondary_hover = secondary_button(&tokens, button::Status::Hovered);
         assert_ne!(secondary.background, secondary_hover.background);
-        assert_eq!(secondary.border.width, 1.0);
+        assert_eq!(
+            secondary.border.width, 0.0,
+            "secondary buttons are borderless"
+        );
+
+        let toggle_active = toggle_button(&tokens, true, button::Status::Active);
+        let toggle_idle = toggle_button(&tokens, false, button::Status::Active);
+        let toggle_hover = toggle_button(&tokens, false, button::Status::Hovered);
+        assert!(toggle_active.background.is_some());
+        assert!(toggle_idle.background.is_none());
+        assert!(toggle_hover.background.is_some());
+        assert_eq!(toggle_active.border.width, 0.0);
+        assert_eq!(
+            toggle_active.background,
+            Some(Background::Color(to_iced_color(mix(
+                tokens.colors.surface,
+                tokens.colors.secondary,
+                0.28
+            ))))
+        );
     }
 
     #[test]
@@ -373,11 +413,14 @@ mod tests {
         let focused = text_input(&tokens, TextInputStatus::Focused { is_hovered: false });
         let disabled = text_input(&tokens, TextInputStatus::Disabled);
 
-        assert_eq!(active.border.color, to_iced_color(tokens.colors.border));
+        assert_eq!(
+            active.border.color,
+            to_iced_color(mix(tokens.colors.background, tokens.colors.border, 0.26))
+        );
         assert_eq!(active.border.width, 1.0);
         assert_eq!(
             hovered.border.color,
-            to_iced_color(mix(tokens.colors.border, tokens.colors.focus_ring, 0.5))
+            to_iced_color(mix(tokens.colors.background, tokens.colors.border, 0.42))
         );
         assert_eq!(
             focused.border.color,
@@ -386,7 +429,7 @@ mod tests {
         assert_eq!(focused.border.width, 2.0);
         assert_eq!(
             focused.background,
-            Background::Color(to_iced_color(tokens.colors.surface))
+            Background::Color(to_iced_color(tokens.colors.background))
         );
         assert_eq!(
             disabled.placeholder,
