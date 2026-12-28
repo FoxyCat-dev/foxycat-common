@@ -16,6 +16,7 @@
 //! The final theme system is deferred; components consume [`foxycat_theme::Theme`]
 //! values through these helpers.
 
+pub mod components;
 pub mod dnd;
 pub mod icons;
 pub mod outputs;
