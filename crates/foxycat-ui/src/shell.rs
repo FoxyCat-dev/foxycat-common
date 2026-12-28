@@ -10,6 +10,7 @@ pub use iced_exwlshell::actions::{
     ExWlShellCustomAction, ExWlShellCustomActionWithId, IcedNewMenuSettings, IcedNewPopupSettings,
     IcedXdgWindowSettings,
 };
+pub use iced_exwlshell::get_wlconnection;
 pub use iced_exwlshell::reexport::{
     Anchor, IcedId, KeyboardInteractivity, Layer, LayerSize, Margin, NewLayerShellSettings,
     OutputOption, PixelSize, PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupPlacement,

@@ -10,8 +10,10 @@
 //!   iced container/button/text/text_input styles (theme passed as data);
 //! - FR-COMMON-020: renderers selectable via Cargo features (`wgpu`,
 //!   `tiny-skia`; default both, with iced's built-in fallback compositor);
-//! - `SPEC-FILES-001` FR-FILES-020: [`dnd`] implements the `text/uri-list`
-//!   encoding/decoding used by the external Wayland drag-and-drop layer.
+//! - `SPEC-FILES-001` FR-FILES-020: [`dnd`] implements `text/uri-list`
+//!   encoding/decoding and the live `wl_data_device` drag-and-drop transport
+//!   ([`dnd::DndClient`] / [`dnd::DndEvent`]) on the shared iced_exwlshell
+//!   Wayland connection.
 //!
 //! The final theme system is deferred; components consume [`foxycat_theme::Theme`]
 //! values through these helpers.
