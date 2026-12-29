@@ -36,17 +36,98 @@ fn row_padding(tokens: &FoxyTheme) -> [f32; 2] {
     ]
 }
 
+/// Visual family for [`action_button`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActionButtonKind {
+    Primary,
+    Secondary,
+    Toggle { active: bool },
+}
+
+/// Options for [`action_button`]. Padding defaults to the token-derived action
+/// padding when `None`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ActionButtonOptions {
+    pub kind: ActionButtonKind,
+    pub focused: bool,
+    pub padding: Option<[f32; 2]>,
+}
+
+impl ActionButtonOptions {
+    pub fn primary() -> Self {
+        Self {
+            kind: ActionButtonKind::Primary,
+            focused: false,
+            padding: None,
+        }
+    }
+
+    pub fn secondary() -> Self {
+        Self {
+            kind: ActionButtonKind::Secondary,
+            focused: false,
+            padding: None,
+        }
+    }
+
+    pub fn toggle(active: bool) -> Self {
+        Self {
+            kind: ActionButtonKind::Toggle { active },
+            focused: false,
+            padding: None,
+        }
+    }
+
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.focused = focused;
+        self
+    }
+
+    pub fn padding(mut self, padding: [f32; 2]) -> Self {
+        self.padding = Some(padding);
+        self
+    }
+}
+
+/// Action button with arbitrary content (labels, icon+label rows, icons),
+/// token-derived styling and an explicit keyboard focus ring.
+pub fn action_button<'a, Message: 'a>(
+    tokens: &'a FoxyTheme,
+    content: impl Into<Element<'a, Message>>,
+    message: Message,
+    options: ActionButtonOptions,
+) -> Button<'a, Message> {
+    let style_tokens = tokens.clone();
+    let padding = options.padding.unwrap_or_else(|| action_padding(tokens));
+    let kind = options.kind;
+    let focused = options.focused;
+    button(content.into())
+        .on_press(message)
+        .padding(padding)
+        .style(move |_, status| {
+            let base = match kind {
+                ActionButtonKind::Primary => style::primary_button(&style_tokens, status),
+                ActionButtonKind::Secondary => style::secondary_button(&style_tokens, status),
+                ActionButtonKind::Toggle { active } => {
+                    style::toggle_button(&style_tokens, active, status)
+                }
+            };
+            style::with_focus_ring(&style_tokens, base, focused)
+        })
+}
+
 /// Primary action button (filled FoxyCat accent, borderless, compact radius).
 pub fn primary_button<'a, Message: 'a>(
     tokens: &'a FoxyTheme,
     label: impl Into<String>,
     message: Message,
 ) -> Button<'a, Message> {
-    let style_tokens = tokens.clone();
-    button(text(label.into()).size(tokens.typography.font_size_body))
-        .on_press(message)
-        .padding(action_padding(tokens))
-        .style(move |_, status| style::primary_button(&style_tokens, status))
+    action_button(
+        tokens,
+        text(label.into()).size(tokens.typography.font_size_body),
+        message,
+        ActionButtonOptions::primary(),
+    )
 }
 
 /// Secondary dialog/action button with a subtle borderless fill.
@@ -55,11 +136,12 @@ pub fn secondary_button<'a, Message: 'a>(
     label: impl Into<String>,
     message: Message,
 ) -> Button<'a, Message> {
-    let style_tokens = tokens.clone();
-    button(text(label.into()).size(tokens.typography.font_size_body))
-        .on_press(message)
-        .padding(action_padding(tokens))
-        .style(move |_, status| style::secondary_button(&style_tokens, status))
+    action_button(
+        tokens,
+        text(label.into()).size(tokens.typography.font_size_body),
+        message,
+        ActionButtonOptions::secondary(),
+    )
 }
 
 /// Toggle/selectable button: transparent or softly hovered when inactive,
@@ -70,11 +152,34 @@ pub fn toggle_button<'a, Message: 'a>(
     message: Message,
     active: bool,
 ) -> Button<'a, Message> {
-    let style_tokens = tokens.clone();
-    button(text(label.into()).size(tokens.typography.font_size_body))
-        .on_press(message)
-        .padding(action_padding(tokens))
-        .style(move |_, status| style::toggle_button(&style_tokens, active, status))
+    action_button(
+        tokens,
+        text(label.into()).size(tokens.typography.font_size_body),
+        message,
+        ActionButtonOptions::toggle(active),
+    )
+}
+
+/// Icon + body label content for [`action_button`] (image handle based, never
+/// a text glyph icon).
+pub fn icon_label<'a, Message: 'a>(
+    tokens: &'a FoxyTheme,
+    icon: image::Handle,
+    icon_size: f32,
+    label: impl Into<String>,
+) -> Element<'a, Message> {
+    let label_tokens = tokens.clone();
+    row![
+        image_widget(icon)
+            .width(Length::Fixed(icon_size))
+            .height(Length::Fixed(icon_size)),
+        text(label.into())
+            .size(tokens.typography.font_size_body)
+            .style(move |_| style::text_style(&label_tokens)),
+    ]
+    .spacing(tokens.spacing.medium)
+    .align_y(Alignment::Center)
+    .into()
 }
 
 /// Square flat icon button using an image handle and the toggle-button states.
@@ -84,17 +189,28 @@ pub fn icon_button<'a, Message: 'a>(
     message: Message,
     active: bool,
 ) -> Button<'a, Message> {
-    let style_tokens = tokens.clone();
     let padding = tokens.spacing.xs + tokens.spacing.small;
     let icon_size = tokens.typography.font_size_large + tokens.spacing.xs;
-    button(
+    icon_button_sized(tokens, icon, icon_size, padding, message, active)
+}
+
+/// Compact/custom-sized icon button preserving the shared toggle-button style.
+pub fn icon_button_sized<'a, Message: 'a>(
+    tokens: &'a FoxyTheme,
+    icon: image::Handle,
+    icon_size: f32,
+    padding: f32,
+    message: Message,
+    active: bool,
+) -> Button<'a, Message> {
+    action_button(
+        tokens,
         image_widget(icon)
             .width(Length::Fixed(icon_size))
             .height(Length::Fixed(icon_size)),
+        message,
+        ActionButtonOptions::toggle(active).padding([padding, padding]),
     )
-    .on_press(message)
-    .padding([padding, padding])
-    .style(move |_, status| style::toggle_button(&style_tokens, active, status))
 }
 
 /// Full-width flat menu/list row with an icon image, label, optional secondary
@@ -283,6 +399,24 @@ mod tests {
             let _: Element<'_, ()> = secondary_button(tokens, "Cancel", ()).into();
             let _: Element<'_, ()> = toggle_button(tokens, "Top", (), true).into();
             let _: Element<'_, ()> = icon_button(tokens, sample_icon(), (), false).into();
+            let _: Element<'_, ()> =
+                icon_button_sized(tokens, sample_icon(), 14.0, 5.0, (), false).into();
+            let _: Element<'_, ()> = action_button(
+                tokens,
+                icon_label::<()>(tokens, sample_icon(), 18.0, "Icon label"),
+                (),
+                ActionButtonOptions::secondary()
+                    .focused(true)
+                    .padding([4.0, 8.0]),
+            )
+            .into();
+            let _: Element<'_, ()> = action_button(
+                tokens,
+                text("Toggle"),
+                (),
+                ActionButtonOptions::toggle(true),
+            )
+            .into();
             let _: Element<'_, ()> = icon_menu_row(
                 tokens,
                 sample_icon(),
@@ -314,6 +448,15 @@ mod tests {
             style::toggle_button(&default, true, ButtonStatus::Active),
             style::toggle_button(&alternate, true, ButtonStatus::Active)
         );
+        let plain = style::primary_button(&default, ButtonStatus::Active);
+        assert_eq!(style::with_focus_ring(&default, plain, false), plain);
+        let focused = style::with_focus_ring(&default, plain, true);
+        assert_eq!(
+            focused.border.color,
+            style::to_iced_color(default.colors.focus_ring)
+        );
+        assert_eq!(focused.border.width, 2.0);
+        assert_eq!(focused.border.radius, default.radii.small.into());
     }
 
     /// REQ: FR-COMMON-024 — icon-bearing components accept image handles and
