@@ -131,6 +131,23 @@ pub fn scrim(tokens: &FoxyTheme) -> ContainerStyle {
     }
 }
 
+/// Applies the token-derived focus ring border to an action button style when
+/// `focused` is set (FR-SHELL-017 / FR-PORTAL-009 keyboard focus feedback).
+pub fn with_focus_ring(
+    tokens: &FoxyTheme,
+    mut base: button::Style,
+    focused: bool,
+) -> button::Style {
+    if focused {
+        base.border = Border {
+            color: to_iced_color(tokens.colors.focus_ring),
+            width: 2.0,
+            radius: tokens.radii.small.into(),
+        };
+    }
+    base
+}
+
 /// Primary accent button style (fluorescent orange by default) with
 /// state-dependent background/text colors and compact borderless radius.
 pub fn primary_button(tokens: &FoxyTheme, status: button::Status) -> button::Style {
