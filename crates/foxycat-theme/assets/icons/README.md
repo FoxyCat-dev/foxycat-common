@@ -7,3 +7,8 @@ cover every semantic icon token in [`Theme::icons`](../../src/lib.rs).
 
 When adding a new icon token, add the PNG here and register it in the
 `BUNDLED_ICONS` table in `foxycat-theme`.
+
+`large/` contains 96x96 variants of the icons rendered at large sizes (dock
+and desktop icons: launcher, terminal, files, settings) so those surfaces stay
+crisp without relying on an installed icon theme. Register large variants in
+`BUNDLED_LARGE_ICONS`.
