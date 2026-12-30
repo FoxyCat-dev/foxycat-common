@@ -194,6 +194,8 @@ pub struct IconTokens {
     pub settings: IconRef,
     pub network: IconRef,
     pub volume: IconRef,
+    pub volume_muted: IconRef,
+    pub bluetooth: IconRef,
     pub battery: IconRef,
     pub lock: IconRef,
     pub logout: IconRef,
@@ -204,7 +206,7 @@ pub struct IconTokens {
 
 impl IconTokens {
     /// All icon tokens as `(token name, icon reference)` pairs.
-    pub fn all(&self) -> [(&'static str, &IconRef); 16] {
+    pub fn all(&self) -> [(&'static str, &IconRef); 18] {
         [
             ("power", &self.power),
             ("reboot", &self.reboot),
@@ -216,6 +218,8 @@ impl IconTokens {
             ("settings", &self.settings),
             ("network", &self.network),
             ("volume", &self.volume),
+            ("volume_muted", &self.volume_muted),
+            ("bluetooth", &self.bluetooth),
             ("battery", &self.battery),
             ("lock", &self.lock),
             ("logout", &self.logout),
@@ -249,7 +253,7 @@ pub struct BundledIcon {
 ///
 /// Assets live in `crates/foxycat-theme/assets/icons` and are compiled into
 /// the crate so consumers never depend on an installed icon theme.
-pub const BUNDLED_ICONS: [BundledIcon; 16] = [
+pub const BUNDLED_ICONS: [BundledIcon; 18] = [
     BundledIcon {
         token: "power",
         png: include_bytes!("../assets/icons/power.png"),
@@ -289,6 +293,14 @@ pub const BUNDLED_ICONS: [BundledIcon; 16] = [
     BundledIcon {
         token: "volume",
         png: include_bytes!("../assets/icons/volume.png"),
+    },
+    BundledIcon {
+        token: "volume_muted",
+        png: include_bytes!("../assets/icons/volume_muted.png"),
+    },
+    BundledIcon {
+        token: "bluetooth",
+        png: include_bytes!("../assets/icons/bluetooth.png"),
     },
     BundledIcon {
         token: "battery",
@@ -810,6 +822,8 @@ impl Theme {
                 settings: IconRef::new("settings"),
                 network: IconRef::new("network"),
                 volume: IconRef::new("volume"),
+                volume_muted: IconRef::new("volume_muted"),
+                bluetooth: IconRef::new("bluetooth"),
                 battery: IconRef::new("battery"),
                 lock: IconRef::new("lock"),
                 logout: IconRef::new("logout"),
