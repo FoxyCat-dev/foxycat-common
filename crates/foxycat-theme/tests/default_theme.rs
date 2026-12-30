@@ -151,6 +151,43 @@ fn bundled_icons_cover_every_icon_token_with_valid_png_assets() {
 }
 
 #[test]
+fn large_bundled_icons_are_valid_96px_assets() {
+    use foxycat_theme::{BUNDLED_LARGE_ICONS, bundled_large_icon, decode_bundled_icon};
+
+    assert_eq!(BUNDLED_LARGE_ICONS.len(), 4);
+    for token in ["launcher", "terminal", "files", "settings"] {
+        let asset =
+            bundled_large_icon(token).unwrap_or_else(|| panic!("missing large icon for {token}"));
+        assert_eq!(asset.token, token);
+        let decoded = decode_bundled_icon(asset)
+            .unwrap_or_else(|error| panic!("failed to decode large {token}: {error}"));
+        assert_eq!((decoded.width, decoded.height), (96, 96));
+        let opaque = decoded
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[3] > 0)
+            .count();
+        assert!(
+            opaque > 400,
+            "large icon {token} has too few visible pixels"
+        );
+        assert!(
+            decoded
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|pixel| pixel[3] == 0
+                    || (pixel[0] == 255 && pixel[1] == 255 && pixel[2] == 255)),
+            "large icon {token} should be white symbolic with alpha"
+        );
+    }
+    assert!(bundled_large_icon("close").is_none());
+}
+
+#[test]
 fn color_hex_round_trip_and_validation() {
     let opaque = Color::from_hex("#FF8A1F").unwrap();
     assert_eq!(opaque, Color::opaque(0xFF, 0x8A, 0x1F));

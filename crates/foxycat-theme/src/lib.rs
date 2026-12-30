@@ -328,9 +328,41 @@ pub const BUNDLED_ICONS: [BundledIcon; 18] = [
     },
 ];
 
+/// Higher-resolution (96x96) variants of bundled icons rendered at large
+/// sizes (dock/desktop icons) so upscaling from the 24x24 symbolic set does
+/// not blur.
+pub const BUNDLED_LARGE_ICONS: [BundledIcon; 4] = [
+    BundledIcon {
+        token: "launcher",
+        png: include_bytes!("../assets/icons/large/launcher.png"),
+    },
+    BundledIcon {
+        token: "terminal",
+        png: include_bytes!("../assets/icons/large/terminal.png"),
+    },
+    BundledIcon {
+        token: "files",
+        png: include_bytes!("../assets/icons/large/files.png"),
+    },
+    BundledIcon {
+        token: "settings",
+        png: include_bytes!("../assets/icons/large/settings.png"),
+    },
+];
+
 /// Resolves a semantic icon name (like `"close"`) to its bundled asset.
 pub fn bundled_icon(token: &str) -> Option<&'static BundledIcon> {
     BUNDLED_ICONS.iter().find(|icon| icon.token == token)
+}
+
+/// Resolves a semantic icon name to its 96x96 bundled variant when available.
+pub fn bundled_large_icon(token: &str) -> Option<&'static BundledIcon> {
+    BUNDLED_LARGE_ICONS.iter().find(|icon| icon.token == token)
+}
+
+/// Resolves an [`IconRef`] token to its 96x96 bundled variant.
+pub fn bundled_large_icon_for(icon: &IconRef) -> Option<&'static BundledIcon> {
+    bundled_large_icon(icon.as_str())
 }
 
 /// Resolves an [`IconRef`] token to its bundled asset.

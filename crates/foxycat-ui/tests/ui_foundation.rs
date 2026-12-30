@@ -88,6 +88,10 @@ fn all_icon_tokens_render_from_bundled_set() {
     assert!(bundled_icon_for(&unknown).is_none());
     let _fallback = foxycat_ui::icons::icon_handle(&unknown);
     assert_eq!(BUNDLED_ICONS.len(), 18);
+    let large = foxycat_ui::icons::icon_handle_sized(&tokens.icons.files, 48);
+    let small = foxycat_ui::icons::icon_handle(&tokens.icons.files);
+    assert_ne!(large, small, "large sizes select the 96px bundled variant");
+    let _ = foxycat_ui::icons::icon_sized_from(&tokens, 40, |icons| &icons.terminal);
 }
 
 #[test]
