@@ -202,11 +202,12 @@ pub struct IconTokens {
     pub close: IconRef,
     pub minimize: IconRef,
     pub maximize: IconRef,
+    pub pin: IconRef,
 }
 
 impl IconTokens {
     /// All icon tokens as `(token name, icon reference)` pairs.
-    pub fn all(&self) -> [(&'static str, &IconRef); 18] {
+    pub fn all(&self) -> [(&'static str, &IconRef); 19] {
         [
             ("power", &self.power),
             ("reboot", &self.reboot),
@@ -226,6 +227,7 @@ impl IconTokens {
             ("close", &self.close),
             ("minimize", &self.minimize),
             ("maximize", &self.maximize),
+            ("pin", &self.pin),
         ]
     }
 }
@@ -253,7 +255,7 @@ pub struct BundledIcon {
 ///
 /// Assets live in `crates/foxycat-theme/assets/icons` and are compiled into
 /// the crate so consumers never depend on an installed icon theme.
-pub const BUNDLED_ICONS: [BundledIcon; 18] = [
+pub const BUNDLED_ICONS: [BundledIcon; 19] = [
     BundledIcon {
         token: "power",
         png: include_bytes!("../assets/icons/power.png"),
@@ -325,6 +327,10 @@ pub const BUNDLED_ICONS: [BundledIcon; 18] = [
     BundledIcon {
         token: "maximize",
         png: include_bytes!("../assets/icons/maximize.png"),
+    },
+    BundledIcon {
+        token: "pin",
+        png: include_bytes!("../assets/icons/pin.png"),
     },
 ];
 
@@ -862,6 +868,7 @@ impl Theme {
                 close: IconRef::new("close"),
                 minimize: IconRef::new("minimize"),
                 maximize: IconRef::new("maximize"),
+                pin: IconRef::new("pin"),
             },
         }
     }
