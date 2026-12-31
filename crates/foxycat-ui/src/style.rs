@@ -59,6 +59,22 @@ pub fn ui_font(tokens: &FoxyTheme) -> Font {
     }
 }
 
+/// Medium-weight UI font used for control labels and headings.
+pub fn medium_font(tokens: &FoxyTheme) -> Font {
+    Font {
+        weight: weight_from_u16(tokens.typography.font_weight_medium),
+        ..Font::DEFAULT
+    }
+}
+
+/// Bold-weight UI font used for prominent headings and titles.
+pub fn bold_font(tokens: &FoxyTheme) -> Font {
+    Font {
+        weight: weight_from_u16(tokens.typography.font_weight_bold),
+        ..Font::DEFAULT
+    }
+}
+
 /// Monospace font from the theme typography tokens.
 pub fn mono_font(tokens: &FoxyTheme) -> Font {
     Font {
@@ -106,7 +122,7 @@ pub fn surface(tokens: &FoxyTheme) -> ContainerStyle {
         border: Border {
             color: Color::TRANSPARENT,
             width: 0.0,
-            radius: tokens.radii.medium.into(),
+            radius: tokens.radii.large.into(),
         },
         shadow: Shadow::default(),
         ..Default::default()
@@ -142,7 +158,7 @@ pub fn with_focus_ring(
         base.border = Border {
             color: to_iced_color(tokens.colors.focus_ring),
             width: 2.0,
-            radius: tokens.radii.small.into(),
+            radius: tokens.radii.medium.into(),
         };
     }
     base
@@ -168,7 +184,34 @@ pub fn primary_button(tokens: &FoxyTheme, status: button::Status) -> button::Sty
         border: Border {
             color: Color::TRANSPARENT,
             width: 0.0,
-            radius: tokens.radii.small.into(),
+            radius: tokens.radii.medium.into(),
+        },
+        shadow: Shadow::default(),
+        ..Default::default()
+    }
+}
+
+/// Destructive action button style: neutral surface with error-colored label
+/// and a restrained error tint on hover/press (macOS alert destructive role).
+pub fn destructive_button(tokens: &FoxyTheme, status: button::Status) -> button::Style {
+    let colors = &tokens.colors;
+    let background = match status {
+        button::Status::Active => mix(colors.surface, colors.text, 0.05),
+        button::Status::Hovered => mix(colors.surface, colors.error, 0.16),
+        button::Status::Pressed => mix(colors.surface, colors.error, 0.26),
+        button::Status::Disabled => mix(colors.surface, colors.background, 0.3),
+    };
+    let text_color = match status {
+        button::Status::Disabled => colors.text_muted,
+        _ => colors.error,
+    };
+    button::Style {
+        background: Some(Background::Color(to_iced_color(background))),
+        text_color: to_iced_color(text_color),
+        border: Border {
+            color: Color::TRANSPARENT,
+            width: 0.0,
+            radius: tokens.radii.medium.into(),
         },
         shadow: Shadow::default(),
         ..Default::default()
@@ -195,7 +238,7 @@ pub fn secondary_button(tokens: &FoxyTheme, status: button::Status) -> button::S
         border: Border {
             color: Color::TRANSPARENT,
             width: 0.0,
-            radius: tokens.radii.small.into(),
+            radius: tokens.radii.medium.into(),
         },
         shadow: Shadow::default(),
         ..Default::default()
@@ -225,7 +268,7 @@ pub fn toggle_button(tokens: &FoxyTheme, active: bool, status: button::Status) -
         border: Border {
             color: Color::TRANSPARENT,
             width: 0.0,
-            radius: tokens.radii.small.into(),
+            radius: tokens.radii.medium.into(),
         },
         shadow: Shadow::default(),
         ..Default::default()
@@ -262,7 +305,7 @@ pub fn text_input(tokens: &FoxyTheme, status: TextInputStatus) -> TextInputStyle
         border: Border {
             color: to_iced_color(border_color),
             width: border_width,
-            radius: tokens.radii.small.into(),
+            radius: tokens.radii.medium.into(),
         },
         icon: to_iced_color(if disabled {
             colors.text_muted
@@ -362,7 +405,7 @@ mod tests {
         );
         assert_eq!(alt_surface.border.width, 0.0);
         assert_eq!(alt_surface.border.color, Color::TRANSPARENT);
-        assert_eq!(alt_surface.border.radius, 17.0.into());
+        assert_eq!(alt_surface.border.radius, alternate.radii.large.into());
         assert_ne!(base_surface, alt_surface);
 
         let base_button = primary_button(&tokens, button::Status::Active);
@@ -380,7 +423,7 @@ mod tests {
             to_iced_color(tokens.colors.on_primary)
         );
         assert_eq!(base_button.border.width, 0.0);
-        assert_eq!(alt_button.border.radius, 11.0.into());
+        assert_eq!(alt_button.border.radius, alternate.radii.medium.into());
         assert_ne!(base_button, alt_button);
     }
 
@@ -403,6 +446,22 @@ mod tests {
         assert_eq!(
             secondary.border.width, 0.0,
             "secondary buttons are borderless"
+        );
+        assert_eq!(
+            secondary.border.radius,
+            tokens.radii.medium.into(),
+            "secondary buttons use the standard control radius"
+        );
+
+        let destructive = destructive_button(&tokens, button::Status::Active);
+        let destructive_hover = destructive_button(&tokens, button::Status::Hovered);
+        let destructive_disabled = destructive_button(&tokens, button::Status::Disabled);
+        assert_eq!(destructive.text_color, to_iced_color(tokens.colors.error));
+        assert_eq!(destructive.border.width, 0.0);
+        assert_ne!(destructive.background, destructive_hover.background);
+        assert_eq!(
+            destructive_disabled.text_color,
+            to_iced_color(tokens.colors.text_muted)
         );
 
         let toggle_active = toggle_button(&tokens, true, button::Status::Active);
