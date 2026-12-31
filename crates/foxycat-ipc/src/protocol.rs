@@ -287,6 +287,11 @@ pub enum ServerMessage {
     FocusChanged {
         toplevel_id: Option<u64>,
     },
+    WindowSwitcherUpdated {
+        active: bool,
+        selected_toplevel: Option<u64>,
+        toplevels: Vec<ToplevelInfo>,
+    },
     Response(Response),
     Error {
         code: String,
@@ -339,6 +344,11 @@ enum KnownServerMessage {
     FocusChanged {
         toplevel_id: Option<u64>,
     },
+    WindowSwitcherUpdated {
+        active: bool,
+        selected_toplevel: Option<u64>,
+        toplevels: Vec<ToplevelInfo>,
+    },
     Response {
         request_id: u64,
         ok: bool,
@@ -385,6 +395,15 @@ impl From<KnownServerMessage> for ServerMessage {
             KnownServerMessage::FocusChanged { toplevel_id } => {
                 ServerMessage::FocusChanged { toplevel_id }
             }
+            KnownServerMessage::WindowSwitcherUpdated {
+                active,
+                selected_toplevel,
+                toplevels,
+            } => ServerMessage::WindowSwitcherUpdated {
+                active,
+                selected_toplevel,
+                toplevels,
+            },
             KnownServerMessage::Response {
                 request_id,
                 ok,
@@ -442,6 +461,16 @@ impl Serialize for ServerMessage {
                 toplevel_id: *toplevel_id,
             }
             .serialize(serializer),
+            ServerMessage::WindowSwitcherUpdated {
+                active,
+                selected_toplevel,
+                toplevels,
+            } => KnownServerMessage::WindowSwitcherUpdated {
+                active: *active,
+                selected_toplevel: *selected_toplevel,
+                toplevels: toplevels.clone(),
+            }
+            .serialize(serializer),
             ServerMessage::Response(response) => KnownServerMessage::Response {
                 request_id: response.request_id,
                 ok: response.ok,
@@ -463,9 +492,18 @@ impl<'de> Deserialize<'de> for ServerMessage {
         let value = Value::deserialize(deserializer)?;
         match value.get("type").and_then(Value::as_str) {
             Some(
-                "welcome" | "snapshot" | "workspace_updated" | "workspace_removed"
-                | "output_updated" | "output_removed" | "toplevel_updated" | "toplevel_removed"
-                | "focus_changed" | "response" | "error",
+                "welcome"
+                | "snapshot"
+                | "workspace_updated"
+                | "workspace_removed"
+                | "output_updated"
+                | "output_removed"
+                | "toplevel_updated"
+                | "toplevel_removed"
+                | "focus_changed"
+                | "window_switcher_updated"
+                | "response"
+                | "error",
             ) => serde_json::from_value::<KnownServerMessage>(value)
                 .map(ServerMessage::from)
                 .map_err(serde::de::Error::custom),
@@ -527,6 +565,36 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&none).unwrap(),
             json!({"type": "focus_changed", "toplevel_id": null})
+        );
+
+        let switcher = ServerMessage::WindowSwitcherUpdated {
+            active: true,
+            selected_toplevel: Some(11),
+            toplevels: vec![ToplevelInfo {
+                id: 11,
+                app_id: "google-chrome".into(),
+                title: "Chrome".into(),
+                workspace_id: Some(1),
+            }],
+        };
+        let json = serde_json::to_value(&switcher).unwrap();
+        assert_eq!(
+            json,
+            json!({
+                "type": "window_switcher_updated",
+                "active": true,
+                "selected_toplevel": 11,
+                "toplevels": [{
+                    "id": 11,
+                    "app_id": "google-chrome",
+                    "title": "Chrome",
+                    "workspace_id": 1
+                }]
+            })
+        );
+        assert_eq!(
+            serde_json::from_value::<ServerMessage>(json).unwrap(),
+            switcher
         );
     }
 
@@ -628,6 +696,21 @@ mod tests {
             },
             ServerMessage::ToplevelRemoved { id: 11 },
             ServerMessage::FocusChanged { toplevel_id: None },
+            ServerMessage::WindowSwitcherUpdated {
+                active: true,
+                selected_toplevel: Some(10),
+                toplevels: vec![ToplevelInfo {
+                    id: 10,
+                    app_id: "foxycat-terminal".into(),
+                    title: "Terminal".into(),
+                    workspace_id: Some(1),
+                }],
+            },
+            ServerMessage::WindowSwitcherUpdated {
+                active: false,
+                selected_toplevel: None,
+                toplevels: Vec::new(),
+            },
             ServerMessage::Response(Response::error(
                 3,
                 error_codes::INVALID_ID,

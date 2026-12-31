@@ -459,6 +459,27 @@ impl ServerHandle {
             Ok(None) => true,
         }
     }
+
+    /// Broadcasts an additive `window_switcher_updated` event to attached IPC
+    /// clients without mutating snapshot state (FR-COMMON-026).
+    pub fn broadcast_window_switcher(
+        &self,
+        active: bool,
+        selected_toplevel: Option<u64>,
+        toplevels: Vec<ToplevelInfo>,
+    ) {
+        let config = self.shared.config.clone();
+        let mut inner = self.shared.lock();
+        broadcast_messages(
+            &config,
+            &mut inner,
+            [ServerMessage::WindowSwitcherUpdated {
+                active,
+                selected_toplevel,
+                toplevels,
+            }],
+        );
+    }
 }
 
 // ---------------------------------------------------------------------------
