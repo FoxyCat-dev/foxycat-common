@@ -25,14 +25,14 @@ fn action_padding(tokens: &FoxyTheme) -> [f32; 2] {
 fn field_padding(tokens: &FoxyTheme) -> [f32; 2] {
     [
         tokens.spacing.xs + tokens.spacing.small,
-        tokens.spacing.medium,
+        tokens.spacing.large,
     ]
 }
 
 fn row_padding(tokens: &FoxyTheme) -> [f32; 2] {
     [
-        tokens.spacing.xs + tokens.spacing.small,
         tokens.spacing.medium,
+        tokens.spacing.medium + tokens.spacing.xs,
     ]
 }
 
@@ -41,6 +41,7 @@ fn row_padding(tokens: &FoxyTheme) -> [f32; 2] {
 pub enum ActionButtonKind {
     Primary,
     Secondary,
+    Destructive,
     Toggle { active: bool },
 }
 
@@ -65,6 +66,15 @@ impl ActionButtonOptions {
     pub fn secondary() -> Self {
         Self {
             kind: ActionButtonKind::Secondary,
+            focused: false,
+            padding: None,
+        }
+    }
+
+    /// Destructive action (neutral fill, error-colored label).
+    pub fn destructive() -> Self {
+        Self {
+            kind: ActionButtonKind::Destructive,
             focused: false,
             padding: None,
         }
@@ -108,6 +118,7 @@ pub fn action_button<'a, Message: 'a>(
             let base = match kind {
                 ActionButtonKind::Primary => style::primary_button(&style_tokens, status),
                 ActionButtonKind::Secondary => style::secondary_button(&style_tokens, status),
+                ActionButtonKind::Destructive => style::destructive_button(&style_tokens, status),
                 ActionButtonKind::Toggle { active } => {
                     style::toggle_button(&style_tokens, active, status)
                 }
@@ -124,7 +135,9 @@ pub fn primary_button<'a, Message: 'a>(
 ) -> Button<'a, Message> {
     action_button(
         tokens,
-        text(label.into()).size(tokens.typography.font_size_body),
+        text(label.into())
+            .size(tokens.typography.font_size_body)
+            .font(style::medium_font(tokens)),
         message,
         ActionButtonOptions::primary(),
     )
@@ -138,9 +151,27 @@ pub fn secondary_button<'a, Message: 'a>(
 ) -> Button<'a, Message> {
     action_button(
         tokens,
-        text(label.into()).size(tokens.typography.font_size_body),
+        text(label.into())
+            .size(tokens.typography.font_size_body)
+            .font(style::medium_font(tokens)),
         message,
         ActionButtonOptions::secondary(),
+    )
+}
+
+/// Destructive action button (neutral fill, error-colored label).
+pub fn destructive_button<'a, Message: 'a>(
+    tokens: &'a FoxyTheme,
+    label: impl Into<String>,
+    message: Message,
+) -> Button<'a, Message> {
+    action_button(
+        tokens,
+        text(label.into())
+            .size(tokens.typography.font_size_body)
+            .font(style::medium_font(tokens)),
+        message,
+        ActionButtonOptions::destructive(),
     )
 }
 
@@ -154,7 +185,9 @@ pub fn toggle_button<'a, Message: 'a>(
 ) -> Button<'a, Message> {
     action_button(
         tokens,
-        text(label.into()).size(tokens.typography.font_size_body),
+        text(label.into())
+            .size(tokens.typography.font_size_body)
+            .font(style::medium_font(tokens)),
         message,
         ActionButtonOptions::toggle(active),
     )
@@ -227,10 +260,12 @@ pub fn icon_menu_row<'a, Message: 'a>(
 ) -> Button<'a, Message> {
     let style_tokens = tokens.clone();
     let label_size = tokens.typography.font_size_body;
+    let label_font = style::medium_font(tokens);
     let secondary_tokens = tokens.clone();
     let mut labels: Vec<Element<'a, Message>> = vec![
         text(label.into())
             .size(label_size)
+            .font(label_font)
             .style(move |_| style::text_style(tokens))
             .into(),
     ];
@@ -300,7 +335,7 @@ pub fn form_field<'a, Message: 'a>(
         );
     }
     column(items)
-        .spacing(tokens.spacing.xs)
+        .spacing(tokens.spacing.small)
         .width(Length::Fill)
         .into()
 }
@@ -312,7 +347,7 @@ pub fn card<'a, Message: 'a>(
 ) -> Container<'a, Message> {
     let card_tokens = tokens.clone();
     container(content)
-        .padding(tokens.spacing.xl)
+        .padding(tokens.spacing.xl + tokens.spacing.small)
         .width(Length::Fill)
         .style(move |_| style::surface(&card_tokens))
 }
@@ -329,7 +364,7 @@ pub fn banner_style(tokens: &FoxyTheme, color: TokenColor) -> ContainerStyle {
         border: Border {
             color: Color::TRANSPARENT,
             width: 0.0,
-            radius: tokens.radii.small.into(),
+            radius: tokens.radii.medium.into(),
         },
         ..Default::default()
     }
@@ -360,6 +395,7 @@ pub fn section_heading<'a, Message: 'a>(
     let heading_tokens = tokens.clone();
     text(label.into())
         .size(tokens.typography.font_size_body)
+        .font(style::medium_font(tokens))
         .style(move |_| style::text_style(&heading_tokens))
         .into()
 }
@@ -397,6 +433,7 @@ mod tests {
         for tokens in [&default, &alternate] {
             let _: Element<'_, ()> = primary_button(tokens, "Save", ()).into();
             let _: Element<'_, ()> = secondary_button(tokens, "Cancel", ()).into();
+            let _: Element<'_, ()> = destructive_button(tokens, "Delete", ()).into();
             let _: Element<'_, ()> = toggle_button(tokens, "Top", (), true).into();
             let _: Element<'_, ()> = icon_button(tokens, sample_icon(), (), false).into();
             let _: Element<'_, ()> =
@@ -439,7 +476,7 @@ mod tests {
         let alt_banner = banner_style(&alternate, alternate.colors.error);
         assert_ne!(base_banner.background, alt_banner.background);
         assert_eq!(alt_banner.border.width, 0.0);
-        assert_eq!(alt_banner.border.radius, alternate.radii.small.into());
+        assert_eq!(alt_banner.border.radius, alternate.radii.medium.into());
         assert_ne!(
             style::primary_button(&default, ButtonStatus::Active),
             style::primary_button(&alternate, ButtonStatus::Active)
@@ -456,7 +493,7 @@ mod tests {
             style::to_iced_color(default.colors.focus_ring)
         );
         assert_eq!(focused.border.width, 2.0);
-        assert_eq!(focused.border.radius, default.radii.small.into());
+        assert_eq!(focused.border.radius, default.radii.medium.into());
     }
 
     /// REQ: FR-COMMON-024 — icon-bearing components accept image handles and
