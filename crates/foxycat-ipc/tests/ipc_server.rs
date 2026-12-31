@@ -390,6 +390,43 @@ fn broadcast_events_keep_all_clients_consistent_with_server_state() {
 }
 
 #[test]
+fn window_switcher_broadcast_reaches_clients_without_mutating_snapshot() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = IpcServer::bind(dir.path()).unwrap();
+    let handle = server.handle();
+    seed_basic(&handle);
+    let (mut client, state) = attach(&server);
+
+    let candidates = vec![toplevel(10, "foxycat-terminal", "Terminal", Some(1))];
+    handle.broadcast_window_switcher(true, Some(10), candidates.clone());
+    let active = read_msg(&mut client);
+    assert_eq!(
+        active,
+        ServerMessage::WindowSwitcherUpdated {
+            active: true,
+            selected_toplevel: Some(10),
+            toplevels: candidates,
+        }
+    );
+    assert_eq!(
+        handle.snapshot(),
+        state,
+        "switcher event must not mutate state"
+    );
+
+    handle.broadcast_window_switcher(false, None, Vec::new());
+    assert_eq!(
+        read_msg(&mut client),
+        ServerMessage::WindowSwitcherUpdated {
+            active: false,
+            selected_toplevel: None,
+            toplevels: Vec::new(),
+        }
+    );
+    assert_eq!(handle.snapshot(), state);
+}
+
+#[test]
 fn request_commands_broadcast_events_and_errors() {
     let dir = tempfile::tempdir().unwrap();
     let server = IpcServer::bind(dir.path()).unwrap();
