@@ -94,7 +94,7 @@ fn default_theme_scale_tokens_are_positive_and_ordered() {
 fn default_theme_defines_every_icon_token() {
     let icons = Theme::default().icons;
     let all = icons.all();
-    assert_eq!(all.len(), 18);
+    assert_eq!(all.len(), 19);
     let mut seen = HashSet::new();
     for (token, icon_ref) in all {
         assert!(!icon_ref.as_str().is_empty(), "icon token {token} is empty");
@@ -109,7 +109,7 @@ fn default_theme_defines_every_icon_token() {
 fn bundled_icons_cover_every_icon_token_with_valid_png_assets() {
     use foxycat_theme::{BUNDLED_ICONS, bundled_icon_for, decode_bundled_icon};
 
-    assert_eq!(BUNDLED_ICONS.len(), 18);
+    assert_eq!(BUNDLED_ICONS.len(), 19);
     let theme = Theme::default();
     for (token, icon_ref) in theme.icons.all() {
         let bundled = bundled_icon_for(icon_ref)
